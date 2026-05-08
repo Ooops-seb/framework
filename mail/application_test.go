@@ -3,6 +3,7 @@ package mail
 import (
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -35,8 +36,13 @@ type ApplicationTestSuite struct {
 }
 
 func TestApplicationTestSuite(t *testing.T) {
+	if os.Getenv("MAIL_INTEGRATION_TESTS") != "true" {
+		color.Errorln("No mail integration tests run, set MAIL_INTEGRATION_TESTS=true to enable")
+		return
+	}
+
 	if !file.Exists(support.EnvFilePath) && os.Getenv("MAIL_HOST") == "" {
-		color.Errorln("No mail tests run, need create .env based on .env.example, then initialize it")
+		color.Errorln("No mail integration tests run, need create .env based on .env.example, then initialize it")
 		return
 	}
 
@@ -48,6 +54,10 @@ func (s *ApplicationTestSuite) SetupTest() {
 
 func (s *ApplicationTestSuite) TestSendMail() {
 	s.mockConfig = mockConfig(465)
+	s.Require().NotEmpty(testFromAddress, "MAIL_FROM_ADDRESS is required for mail integration tests")
+	s.Require().NotEmpty(testTo, "MAIL_TO is required for mail integration tests")
+	s.Require().NotEmpty(testCc, "MAIL_CC is required for TestSendMail")
+	s.Require().NotEmpty(testBcc, "MAIL_BCC is required for TestSendMail")
 
 	app, err := NewApplication(s.mockConfig, nil)
 	s.Nil(err)
@@ -63,6 +73,10 @@ func (s *ApplicationTestSuite) TestSendMail() {
 
 func (s *ApplicationTestSuite) TestSendMailViaTemplate() {
 	s.mockConfig = mockConfig(465)
+	s.Require().NotEmpty(testFromAddress, "MAIL_FROM_ADDRESS is required for mail integration tests")
+	s.Require().NotEmpty(testTo, "MAIL_TO is required for mail integration tests")
+	s.Require().NotEmpty(testCc, "MAIL_CC is required for TestSendMailViaTemplate")
+	s.Require().NotEmpty(testBcc, "MAIL_BCC is required for TestSendMailViaTemplate")
 
 	app, err := NewApplication(s.mockConfig, nil)
 	s.Nil(err)
@@ -83,6 +97,10 @@ func (s *ApplicationTestSuite) TestSendMailViaTemplate() {
 
 func (s *ApplicationTestSuite) TestSendMailWithFromBy587Port() {
 	s.mockConfig = mockConfig(587)
+	s.Require().NotEmpty(testFromAddress, "MAIL_FROM_ADDRESS is required for mail integration tests")
+	s.Require().NotEmpty(testTo, "MAIL_TO is required for mail integration tests")
+	s.Require().NotEmpty(testCc, "MAIL_CC is required for TestSendMailWithFromBy587Port")
+	s.Require().NotEmpty(testBcc, "MAIL_BCC is required for TestSendMailWithFromBy587Port")
 
 	app, err := NewApplication(s.mockConfig, nil)
 	s.Nil(err)
@@ -99,6 +117,10 @@ func (s *ApplicationTestSuite) TestSendMailWithFromBy587Port() {
 
 func (s *ApplicationTestSuite) TestSendMailWithMailable() {
 	s.mockConfig = mockConfig(465)
+	s.Require().NotEmpty(testFromAddress, "MAIL_FROM_ADDRESS is required for mail integration tests")
+	s.Require().NotEmpty(testTo, "MAIL_TO is required for mail integration tests")
+	s.Require().NotEmpty(testCc, "MAIL_CC is required for TestSendMailWithMailable")
+	s.Require().NotEmpty(testBcc, "MAIL_BCC is required for TestSendMailWithMailable")
 
 	app, err := NewApplication(s.mockConfig, nil)
 	s.Nil(err)
@@ -188,6 +210,8 @@ func mockConfig(mailPort int) *mocksconfig.Config {
 
 		testFromAddress = vip.Get("MAIL_FROM_ADDRESS").(string)
 		testFromName = vip.Get("MAIL_FROM_NAME").(string)
+		testBcc = vip.Get("MAIL_BCC").(string)
+		testCc = vip.Get("MAIL_CC").(string)
 		testTo = vip.Get("MAIL_TO").(string)
 	}
 	if os.Getenv("MAIL_HOST") != "" {
@@ -211,6 +235,12 @@ func mockConfig(mailPort int) *mocksconfig.Config {
 		testCc = os.Getenv("MAIL_CC")
 		testTo = os.Getenv("MAIL_TO")
 	}
+
+	testFromAddress = strings.TrimSpace(testFromAddress)
+	testFromName = strings.TrimSpace(testFromName)
+	testTo = strings.TrimSpace(testTo)
+	testCc = strings.TrimSpace(testCc)
+	testBcc = strings.TrimSpace(testBcc)
 
 	return config
 }
